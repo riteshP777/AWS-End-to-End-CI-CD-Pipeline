@@ -13,13 +13,28 @@ The source code is stored in AWS CodeCommit. AWS CodePipeline orchestrates the w
 ## Architecture
 
 ```mermaid
-flowchart TD
-    A["AWS CodeCommit<br/>Source repository"] --> B["AWS CodePipeline<br/>Pipeline orchestration"]
-    B --> C["AWS CodeBuild<br/>Build stage"]
-    C --> D["Amazon S3<br/>Pipeline artifact store"]
-    D --> E["AWS CodeDeploy<br/>Deployment"]
-    E --> F["Amazon EC2<br/>Ubuntu / Linux"]
-    F --> G["Nginx<br/>Web server"]
+flowchart LR
+    Dev[Developer] -->|git push| CC
+
+    subgraph AWS[AWS Cloud]
+        subgraph CP[AWS CodePipeline]
+            CC[CodeCommit<br/>Source] --> CB[CodeBuild<br/>Build] --> CD[CodeDeploy<br/>Deploy]
+        end
+
+        S3[(Amazon S3<br/>Artifact store)]
+        CC -->|source artifact| S3
+        S3 <-->|input / output| CB
+        S3 -->|build artifact| CD
+
+        subgraph EC2[Amazon EC2 - Ubuntu]
+            NG[Nginx<br/>/var/www/html]
+        end
+        CD -->|deploy files| NG
+
+        IAM[AWS IAM<br/>Roles and permissions]
+    end
+
+    User[Website user] -->|HTTP :80| NG
 ```
 
 ## AWS Services Used
